@@ -1,0 +1,15 @@
+<Project>
+  <PropertyGroup>
+    <!-- Where the game is. Set the DvInstallDir environment variable if yours is somewhere else. -->
+    <DvInstallDir Condition="'$(DvInstallDir)' == ''">C:\Program Files (x86)\Steam\steamapps\common\Derail Valley</DvInstallDir>
+    <Authors>mantismax</Authors>
+    <Company>mantismax</Company>
+    <Product>Open Dispatcher</Product>
+    <Version>0.1.4</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <!-- Same source, same file, and no folder names from the computer that built it. -->
+    <Deterministic>true</Deterministic>
+    <DebugType>none</DebugType>
+    <PathMap>$(MSBuildThisFileDirectory)=/src/</PathMap>
+  </PropertyGroup>
+</Project>

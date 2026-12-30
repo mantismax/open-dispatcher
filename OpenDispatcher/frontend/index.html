@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="robots" content="noindex">
+	<title>Open Dispatcher</title>
+	<link rel="icon" href="/res/icon.svg">
+	<link rel="stylesheet" href="/res/vendor.leaflet.css">
+	<link rel="stylesheet" href="/res/vendor.leaflet-sidebar.min.css">
+	<link rel="stylesheet" href="/res/style.css">
+	<script src="/res/vendor.fontawesome.min.js"></script>
+	<script src="/res/vendor.leaflet.js"></script>
+	<script src="/res/leaflet.rotatedImageOverlay.js"></script>
+	<script src="/res/vendor.leaflet-sidebar.min.js"></script>
+	<script src="/res/vendor.zoomhome.min.js"></script>
+	<script src="/res/vendor.tablesort.js"></script>
+</head>
+<body>
+	<div id="sidebar" class="leaflet-sidebar collapsed">
+		<div class="leaflet-sidebar-tabs">
+			<ul role="tablist">
+				<li><a href="#peopleTab" role="tab" title="Lobby"><i class="fas fa-users"></i></a></li>
+				<li><a href="#carsTab" role="tab" title="Cars"><i class="fas fa-train"></i></a></li>
+				<li><a href="#locoFilterTab" role="tab" title="Locomotives"><i class="fas fa-eye"></i></a></li>
+				<li><a href="#jobsTab" role="tab" title="Jobs"><i class="fas fa-clipboard-list"></i></a></li>
+				<li><a href="#settingsTab" role="tab" title="Settings"><i class="fas fa-cog"></i></a></li>
+			</ul>
+		</div>
+		<div class="leaflet-sidebar-content">
+			<div class="leaflet-sidebar-pane" id="peopleTab">
+				<h1 class="leaflet-sidebar-header">
+					Lobby
+					<span class="leaflet-sidebar-close"><i class="fa fa-caret-left"></i></span>
+				</h1>
+				<p id="myRole"></p>
+				<div id="room" hidden>
+					<p id="roomText"></p>
+					<button id="openRoom" type="button">Open to friends</button>
+					<button id="copyInvite" type="button">Copy invite</button>
+					<button id="checkPort" type="button">Check my port</button>
+					<button id="newCode" type="button">New room code</button>
+					<button id="closeRoom" type="button">Stop hosting</button>
+				</div>
+				<ul id="peopleList"></ul>
+				<button id="leave" type="button" hidden>Leave the map</button>
+			</div>
+			<div class="leaflet-sidebar-pane" id="carsTab">
+				<h1 class="leaflet-sidebar-header">
+					Rolling stock
+					<span class="leaflet-sidebar-close"><i class="fa fa-caret-left"></i></span>
+				</h1>
+				<table id="carList">
+					<thead>
+						<tr><th>ID</th><th>Job</th><th>Dest</th></tr>
+					</thead>
+					<tbody id="carListBody"></tbody>
+				</table>
+			</div>
+			<div class="leaflet-sidebar-pane" id="locoFilterTab">
+				<h1 class="leaflet-sidebar-header">
+					Locomotives
+					<span class="leaflet-sidebar-close"><i class="fa fa-caret-left"></i></span>
+				</h1>
+				<table id="locoList">
+					<thead>
+						<tr><th>ID</th><th>Highlight</th></tr>
+					</thead>
+					<tbody id="locoListBody"></tbody>
+				</table>
+			</div>
+			<div class="leaflet-sidebar-pane" id="jobsTab">
+				<h1 class="leaflet-sidebar-header">
+					Jobs
+					<span class="leaflet-sidebar-close"><i class="fa fa-caret-left"></i></span>
+				</h1>
+				<input id="jobSearchText" type="text" placeholder="Search..." aria-label="Search jobs">
+				<label>active only<input id="jobActiveOnly" type="checkbox"></label>
+				<table id="jobList">
+					<tbody id="jobListBody"></tbody>
+				</table>
+			</div>
+			<div class="leaflet-sidebar-pane" id="settingsTab">
+				<h1 class="leaflet-sidebar-header">
+					Settings
+					<span class="leaflet-sidebar-close"><i class="fa fa-caret-left"></i></span>
+				</h1>
+				<table>
+					<tr>
+						<th><label for="themeDropdown">Theme</label></th>
+						<td>
+							<select name="theme" id="themeDropdown">
+								<option value="dark">Dark</option>
+								<option value="light">Light</option>
+							</select>
+						</td>
+					</tr>
+					<tr>
+						<th><label for="carColorDropdown">Car color</label></th>
+						<td>
+							<select name="carColor" id="carColorDropdown">
+								<option value="jobId">by job ID</option>
+								<option value="jobType">by job type</option>
+								<option value="destination">by destination</option>
+								<option value="carType">by car type</option>
+							</select>
+						</td>
+					</tr>
+					<tr>
+						<th><label for="playerScalingCheckbox">Player icon scaling</label></th>
+						<td><input type="checkbox" id="playerScalingCheckbox" checked></td>
+					</tr>
+					<tr>
+						<th><label for="playerNameCheckbox">Show player names</label></th>
+						<td><input type="checkbox" id="playerNameCheckbox" checked></td>
+					</tr>
+				</table>
+				<p class="credits">Open Dispatcher by mantismax. Based on Remote Dispatch by Zeibach and Dom Routley.</p>
+			</div>
+		</div>
+	</div>
+	<div id="map" class="dark" style="height:100vh"></div>
+	<div id="search">
+		<input id="searchInput" type="text" placeholder="Go to…" aria-label="Go to a switch or locomotive" autocomplete="off">
+		<ul id="searchResults"></ul>
+	</div>
+	<button id="lobbyButton" type="button">Lobby</button>
+	<div id="notices">
+		<div id="connection" role="alert" hidden>Lost the connection to the game. Trying again…</div>
+		<div id="waiting"></div>
+		<div id="toast" role="status" hidden></div>
+	</div>
+	<script src="/res/people.js"></script>
+	<script src="/res/main.js"></script>
+</body>
+</html>

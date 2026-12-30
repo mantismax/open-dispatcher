@@ -1,0 +1,12 @@
+{
+  "Id": "OpenDispatcher",
+  "DisplayName": "Open Dispatcher",
+  "Author": "mantismax",
+  "Version": "0.1.4",
+  "AssemblyName": "OpenDispatcher.dll",
+  "EntryMethod": "OpenDispatcher.Main.Load",
+  "LoadAfter": [
+    "PersistentJobsMod"
+  ],
+  "ManagerVersion": "0.27.3"
+}

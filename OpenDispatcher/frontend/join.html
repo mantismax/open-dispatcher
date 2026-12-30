@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="robots" content="noindex">
+	<title>Open Dispatcher</title>
+	<link rel="icon" href="/res/icon.svg">
+	<link rel="stylesheet" href="/res/join.css">
+</head>
+<body>
+	<main>
+		<img src="/res/icon.svg" alt="" width="56" height="56">
+		<h1 id="title">Open Dispatcher</h1>
+		<p id="text" role="status"></p>
+		<form id="form" hidden>
+			<label for="name">Your name</label>
+			<input id="name" type="text" maxlength="24" autocomplete="nickname" required>
+			<div id="codeRow">
+				<label for="code">Room code</label>
+				<input id="code" type="text" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX" required>
+			</div>
+			<button id="send" type="submit">Ask to join</button>
+		</form>
+		<p id="error" role="alert"></p>
+	</main>
+	<script src="/res/join.js"></script>
+</body>
+</html>
