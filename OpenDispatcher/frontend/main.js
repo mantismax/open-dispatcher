@@ -346,9 +346,9 @@ const trackPolyLines = new Map();
 
 function colorForYardId(yardId) {
 	switch (yardId) {
-		case 'CME': return '#686868';
-		case 'CMS': return '#4e554e';
-		case 'CP': return '#583d3d';
+		case 'CME': return '#d0d0d0';
+		case 'CMS': return '#a6bfa6';
+		case 'CP': return '#b58a8a';
 		case 'CS': return '#97adc2';
 		case 'CW': return '#a7a7a7';
 		case 'FF': return '#77a6e3';
@@ -709,8 +709,10 @@ function createCarShape(carId, carData) {
 	const lengthPx = carData.length * svgPixelsPerMeter;
 	const svg = isLoco
 		? `<polygon points="${-lengthPx / 2},-${carWidthPx / 2} ${-lengthPx / 2},${carWidthPx / 2} ${lengthPx / 2 - locoShapeNoseDepth},${carWidthPx / 2} ${lengthPx / 2},0 ${lengthPx / 2 - locoShapeNoseDepth},-${carWidthPx / 2}" fill="goldenrod" fill-opacity="70%" stroke="black" stroke-width="1%"/>`
-		: `<rect x="${-lengthPx / 2}" y="-10" width="${lengthPx}" height="20" fill-opacity="70%" stroke="black" stroke-width="1%"/>`;
-	return svg;
+		: `<rect x="${-lengthPx / 2}" y="-10" width="${lengthPx}" height="20" fill-opacity="70%" stroke="black" stroke-width="1%"${carData.stored ? ' stroke-dasharray="6 4"' : ''}/>`;
+	return carData.stored
+		? `<title>${carId}: at a far station. It comes back into the world when the driver gets near.</title>${svg}`
+		: svg;
 }
 
 function createCarLabel(carId, carData) {

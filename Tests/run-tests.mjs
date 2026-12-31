@@ -2,7 +2,7 @@
 // Usage: node Tests/run-tests.mjs <path to PretendGame.dll> <path to dotnet> [path to a Chromium browser]
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -185,6 +185,15 @@ try {
 	check('reset signs the web icon browser out too', (await viaIcon.ask('/track')).status === 401);
 	check('reset signs the host out too', (await host.ask('/track')).status === 401);
 
+	// ---- cars Persistent Jobs has put away
+	check('far cars: none without Persistent Jobs', (await tell('far-cars missing')).read.length === 0);
+	const far = (await tell('far-cars some')).read;
+	check('far cars: good ones are read, broken ones are skipped', far.map(c => c.id).join() === 'FAR001,FAR002', JSON.stringify(far));
+	check('far cars: place, turn and length', far[0].x === 7815 && far[0].z === 7790 && far[0].rotation === 90 && far[0].length === 17.5, JSON.stringify(far[0]));
+	check('far cars: unknown length gets the usual one', far[1].length === 14);
+	check('far cars: a changed Persistent Jobs does no harm', (await tell('far-cars changed')).read.length === 0);
+	check('far cars: gone once they are back', (await tell('far-cars none')).read.length === 0);
+
 	// ---- public address and port check; the router is only ever asked for its address
 	const real = await tell('real-check');
 	check('own page check only accepts this game', real.works && !real.wrong && !real.nobody, JSON.stringify(real));
@@ -227,10 +236,14 @@ async function browserTests() {
 	const profile = mkdtempSync(join(tmpdir(), 'od-test-'));
 	const browser = spawn(browserPath, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
 		'--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-background-networking', '--window-size=1280,800', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+	let closeBrowser = () => { };
 	try {
 		const address = await new Promise((resolve, reject) => {
 			createInterface({ input: browser.stderr }).on('line', l => { const m = l.match(/listening on (ws:\S+)/); if (m) resolve(m[1]); });
-			setTimeout(() => reject(new Error('browser did not start')), 20000).unref();
+			// some browsers hand over to a second process, and then only this file says where they listen
+			const portFile = join(profile, 'DevToolsActivePort');
+			const look = setInterval(() => { try { const [p, path] = readFileSync(portFile, 'utf8').trim().split('\n'); if (path) { clearInterval(look); resolve(`ws://127.0.0.1:${p}${path.trim()}`); } } catch { } }, 200);
+			setTimeout(() => { clearInterval(look); reject(new Error('browser did not start')); }, 20000).unref();
 		});
 		const socket = new WebSocket(address);
 		await new Promise(r => socket.addEventListener('open', r));
@@ -245,6 +258,7 @@ async function browserTests() {
 			const id = nextId++; pending.set(id, { resolve, reject });
 			socket.send(JSON.stringify({ id, method, params, sessionId }));
 		});
+		closeBrowser = () => Promise.race([send('Browser.close'), sleep(2000)]).catch(() => { });
 		async function newPage(url, width = 1280) {
 			// each person gets their own cookies
 			const { browserContextId } = await send('Target.createBrowserContext');
@@ -279,6 +293,16 @@ async function browserTests() {
 		const room = await tell('');
 		check('browser: driver map loads', await until(() => driver.run('document.querySelectorAll("#map svg[id^=J-]").length === 3 && !!document.getElementById("L-001")')));
 		await until(() => driver.run('myRole === "host"'));
+		await tell('far-cars some');
+		check('browser: far cars are on the map', await until(() => driver.run('!!document.getElementById("FAR001") && !!document.getElementById("FAR002") && !!document.getElementById("carList-FAR001")')));
+		check('browser: far cars have a dashed edge, others do not', await driver.run('!!document.querySelector("#FAR001 rect[stroke-dasharray]") && !document.querySelector("#BOX123 rect[stroke-dasharray]")'));
+		check('browser: far cars show their job', await until(() => driver.run('document.getElementById("carList-FAR001").textContent.includes("HB-FH-11")')));
+		await driver.run('sidebar.open("jobsTab"); map.fitBounds([[0.0699, 0.0701], [0.0703, 0.0708]]); 0');
+		await sleep(900);
+		await driver.picture('7-far-cars-and-colors');
+		await driver.run('sidebar.open("peopleTab"); sidebar.close(); 0');
+		await tell('far-cars none');
+		check('browser: far cars leave the map when put back', await until(() => driver.run('!document.getElementById("FAR001") && !!document.getElementById("BOX123")')));
 		const friend = await newPage(`${base}/join/${room.code}`, 420);
 		check('browser: lobby shows', await friend.has('Join the map'));
 		check('browser: link fills the code', await friend.run('document.getElementById("codeRow").hidden && document.getElementById("code").value') === room.code);
@@ -328,8 +352,8 @@ async function browserTests() {
 		await driver.click('Stop hosting');
 		check('browser: driver stops hosting from the page', await until(async () => !(await tell('')).open));
 		check('browser: closing the room is explained', await friend.has('stopped hosting'));
-		socket.close();
 	} finally {
+		await closeBrowser();
 		browser.kill();
 		await sleep(800);
 		try { rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }); } catch { console.log('left behind: ' + profile); }

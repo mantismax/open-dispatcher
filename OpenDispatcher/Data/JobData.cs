@@ -44,9 +44,27 @@ namespace OpenDispatcher
 
         private static Dictionary<TrainCar, string> InitializeJobIdForCar()
         {
-            return SingletonBehaviour<JobsManager>.Instance.jobToJobCars
-                .SelectMany(kvp => kvp.Value.Select(car => (trainCar: car.TrainCar(), job: kvp.Key)))
-                .ToDictionary(p => p.trainCar, p => p.job.ID);
+            var result = new Dictionary<TrainCar, string>();
+            foreach (var kvp in SingletonBehaviour<JobsManager>.Instance.jobToJobCars)
+            {
+                foreach (var car in kvp.Value)
+                {
+                    if (TryGetTrainCar(car, out var trainCar)) result[trainCar] = kvp.Key.ID;
+                }
+            }
+            return result;
+        }
+
+        /// <summary>
+        /// False when the car isn't in the world, such as one Persistent Jobs has put away.
+        /// The game's own car.TrainCar() throws an error then.
+        /// </summary>
+        private static bool TryGetTrainCar(Car car, out TrainCar trainCar)
+        {
+            trainCar = null!;
+            return car != null
+                && TrainCarRegistry.Instance.logicCarToTrainCar.TryGetValue(car, out trainCar)
+                && trainCar != null;
         }
 
         public static Job? JobForId(string jobId)
@@ -185,13 +203,13 @@ namespace OpenDispatcher
                 {
                     foreach (Car car in __instance.carsForJobChain)
                     {
-                        var trainCar = car.TrainCar();
-
+                        Sessions.AddTag("jobs");
+                        if (!TryGetTrainCar(car, out var trainCar))
+                            continue;
                         if (jobId.Length == 0)
                             jobIdForCar.Remove(trainCar);
                         else
                             jobIdForCar[trainCar] = jobId;
-                        Sessions.AddTag("jobs");
                     }
                 }
             }
@@ -200,6 +218,7 @@ namespace OpenDispatcher
                 Main.DebugLog("Persistent Jobs sent update for job " + job.ID);
                 Sessions.AddTag("jobs");
             }
+            public static void UpdateJobCarsFromPersistentJobs((Job, Car) _) => Sessions.AddTag("jobs");
             [HarmonyPatch(typeof(Job))]
             public static class UpdateJobStatePatches
             {

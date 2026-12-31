@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using DV.Logic.Job;
@@ -12,7 +13,7 @@ namespace OpenDispatcher
     {
         public static UnityModManager.ModEntry? mod;
         public static Settings settings = new Settings();
-        private static Action<Job>? attachedJobChangedHandler;
+        private static readonly List<(EventInfo, Delegate)> persistentJobsEvents = new List<(EventInfo, Delegate)>();
 
         /// <summary>Why the map isn't available, or empty when it is.</summary>
         public static string Problem { get; private set; } = "";
@@ -144,30 +145,47 @@ namespace OpenDispatcher
 
         private static void ConnectToPersistentJobs()
         {
-            EventInfo? jobTracksChanged = GetPersistentJobsTrackChangedEvent();
-            if (jobTracksChanged == null) return;
-            attachedJobChangedHandler = JobData.JobPatches.UpdateJobsFromPersistentJobs;
-            jobTracksChanged.AddEventHandler(null, attachedJobChangedHandler);
-            DebugLog("Persistent Jobs found and hooked");
+            var assembly = UnityModManager.FindMod("PersistentJobsMod")?.Assembly;
+            if (assembly == null) return;
+            var features = assembly.GetType("PersistentJobsMod.ModInteraction.PersistentJobsModInteractionFeatures")
+                ?? assembly.GetType("PersistentJobsModInteractionFeatures"); // older versions
+            var farCars = assembly.GetType(StoredCars.TypeName);
+            Listen(features, "JobTracksChanged", (Action<Job>)JobData.JobPatches.UpdateJobsFromPersistentJobs);
+            Listen(features, "JobCarsChanged", (Action<(Job, Car)>)JobData.JobPatches.UpdateJobCarsFromPersistentJobs);
+            Listen(farCars, "SuspendCompleted", (Action)OnFarCarsChanged);
+            Listen(farCars, "ResumeCompleted", (Action<string>)(_ => OnFarCarsChanged()));
+            StoredCars.Connect(farCars);
+            Log($"Persistent Jobs found. Cars it puts away at far stations {(farCars == null ? "can't be read in this version" : "stay on the map")}.");
+        }
+
+        private static void OnFarCarsChanged()
+        {
+            Sessions.AddTag("cars");
+            Sessions.AddTag("jobs");
+        }
+
+        /// <summary>Listens to another mod's event, if that version of the mod has it.</summary>
+        private static void Listen(Type? type, string eventName, Delegate handler)
+        {
+            try
+            {
+                var found = type?.GetEvent(eventName, BindingFlags.Public | BindingFlags.Static);
+                if (found == null) return;
+                found.AddEventHandler(null, handler);
+                persistentJobsEvents.Add((found, handler));
+            }
+            catch (Exception e)
+            {
+                Warning($"Couldn't listen to {eventName} from Persistent Jobs: {e.Message}");
+            }
         }
 
         private static void DisconnectFromPersistentJobs()
         {
-            EventInfo? jobTracksChanged = GetPersistentJobsTrackChangedEvent();
-            if (jobTracksChanged == null || attachedJobChangedHandler == null) return;
-            jobTracksChanged.RemoveEventHandler(null, attachedJobChangedHandler);
-            attachedJobChangedHandler = null;
+            foreach (var (found, handler) in persistentJobsEvents) found.RemoveEventHandler(null, handler);
+            persistentJobsEvents.Clear();
+            StoredCars.Connect(null);
         }
-
-        /// <summary>The event the Persistent Jobs mod raises when jobs change, if that mod is installed.</summary>
-        private static EventInfo? GetPersistentJobsTrackChangedEvent()
-        {
-            return UnityModManager.FindMod("PersistentJobsMod")
-                ?.Assembly
-                ?.GetType("PersistentJobsModInteractionFeatures")
-                ?.GetEvent("JobTracksChanged");
-        }
-
         public static void Log(string message) => mod?.Logger.Log(message);
 
         public static void DebugLog(string message)

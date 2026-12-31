@@ -10,6 +10,7 @@
   <ItemGroup>
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
     <Compile Include="../../OpenDispatcher/Server/*.cs" />
+    <Compile Include="../../OpenDispatcher/Data/StoredCars.cs" />
     <EmbeddedResource Include="../../OpenDispatcher/frontend/**/*" Link="frontend/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

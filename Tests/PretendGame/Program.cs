@@ -69,12 +69,27 @@ namespace OpenDispatcher
         {
             switch (tag)
             {
-            case "cars": return new JObject { { "L-001", Car(0.0703, true) }, { "BOX123", Car(0.07045, false) } };
+            case "cars":
+                var cars = new JObject { { "L-001", Car(0.0703, true) }, { "BOX123", Car(0.07045, false) } };
+                foreach (var car in StoredCars.Read())
+                    cars[car.id] = new JObject
+                    {
+                        { "guid", car.guid }, { "length", (int)car.length }, { "rotation", car.rotation }, { "stored", true },
+                        { "position", new JArray(car.z * 360 / 40e6, car.x * 360 / 40e6) },
+                    };
+                return cars;
             case "jobs":
-                return new JObject { { "HB-FH-01", new JObject {
+                var jobs = new JObject { { "HB-FH-01", new JObject {
                     { "originYardId", "HB" }, { "destinationYardId", "SM" },
                     { "tasks", new JArray(new JObject { { "startTrack", "HB-A-00-I" }, { "destinationTrack", "HB-B-00-O" }, { "cars", new JArray("BOX123") } }) },
                     { "requiredLicenses", new JArray("Hazmat1") }, { "length", 14.0 }, { "mass", 40.0 }, { "basePayment", 12000 }, { "isActive", true } } } };
+                int number = 1;
+                foreach (var yard in new[] { "CP", "CME", "CMS" })
+                    jobs[$"HB-FH-1{number}"] = new JObject {
+                        { "originYardId", "HB" }, { "destinationYardId", yard },
+                        { "tasks", new JArray(new JObject { { "startTrack", "HB-A-01-I" }, { "destinationTrack", $"{yard}-B-01-O" }, { "cars", new JArray($"FAR00{number++}") } }) },
+                        { "requiredLicenses", new JArray() }, { "length", 17.0 }, { "mass", 30.0 }, { "basePayment", 9000 }, { "isActive", false } };
+                return jobs;
             case "junctions": return new JArray(Switches);
             case "player":
                 angle = (angle + 5) % 360;
@@ -117,6 +132,14 @@ namespace OpenDispatcher
                 case "sweep": Lobby.Sweep(); break;
                 case "name": Lobby.SetHostName(line.Substring(5)); break;
                 case "tag": Sessions.AddTag(words[1]); break;
+                case "far-cars": // what Persistent Jobs has put away: none, some, or stored in a way we don't know
+                    PretendFarCars.SuspendedCarObjects.Clear();
+                    if (words[1] == "some") PretendFarCars.Fill();
+                    StoredCars.Connect(words[1] == "missing" ? null : words[1] == "changed" ? typeof(PretendChangedFarCars) : typeof(PretendFarCars));
+                    Sessions.AddTag("cars");
+                    Reply(new JObject { { "read", new JArray(StoredCars.Read().ConvertAll(c => new JObject {
+                        { "id", c.id }, { "guid", c.guid }, { "x", c.x }, { "z", c.z }, { "rotation", c.rotation }, { "length", c.length } })) } });
+                    continue;
                 case "ticket": Reply(new JObject { { "ticket", Lobby.MakeHostTicket() } }); continue;
                 case "icon": Reply(new JObject { { "ticket", Lobby.IconTicket() } }); continue;
                 case "restart": WebServer.Start($"http://localhost:{port}/"); break;

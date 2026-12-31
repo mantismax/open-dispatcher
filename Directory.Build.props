@@ -5,7 +5,7 @@
     <Authors>mantismax</Authors>
     <Company>mantismax</Company>
     <Product>Open Dispatcher</Product>
-    <Version>0.1.4</Version>
+    <Version>0.1.5</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <!-- Same source, same file, and no folder names from the computer that built it. -->
     <Deterministic>true</Deterministic>

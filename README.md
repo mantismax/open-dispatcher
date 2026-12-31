@@ -3,7 +3,7 @@
 A Derail Valley mod by mantismax. You drive, and a friend throws your switches from a web browser.
 Your friend doesn't need the game or any other program.
 
-**Test version 0.1.4.** Made for Derail Valley Build 99.
+**Test version 0.1.5.** Made for Derail Valley Build 99.
 
 ## Before you host: open the port once
 
@@ -48,6 +48,12 @@ Open the link, type your name, and wait for the driver to let you in. Click a sw
   address on screen.
 - The connection is plain HTTP, so it isn't encrypted. Don't type a password anywhere on it. It never asks for one.
 - The mod sends nothing to its author or to any other service.
+
+## Cars at far stations
+
+- The game only makes jobs and cars for stations you are near, so a far station is empty on the map.
+- Persistent Jobs keeps them, but version 4 takes cars at far stations out of the world until you come back.
+  The map still shows those cars, where they stand, with a dashed edge.
 
 ## Build it yourself
 

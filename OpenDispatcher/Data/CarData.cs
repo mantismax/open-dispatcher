@@ -16,9 +16,12 @@ namespace OpenDispatcher
         public readonly string? jobId;
         public readonly string? destinationYardId;
         public readonly TrainCarType carType;
+        /// <summary>Put away by Persistent Jobs until the driver is near. It isn't in the world right now.</summary>
+        public readonly bool stored;
 
-        protected CarData(string guid, float length, World.LatLon latlon, float rotation, string? jobId, string? destinationYardId, TrainCarType carType)
+        protected CarData(string guid, float length, World.LatLon latlon, float rotation, string? jobId, string? destinationYardId, TrainCarType carType, bool stored = false)
         {
+            this.stored = stored;
             this.guid = guid;
             this.latlon = latlon;
             this.rotation = rotation;
@@ -43,14 +46,20 @@ namespace OpenDispatcher
                 carType: trainCar.carType);
         }
 
+        private static CarData From(StoredCars.Car car) => new CarData(
+            car.guid, car.length, new World.Position(car.x, car.z).ToLatLon(), car.rotation,
+            jobId: null, destinationYardId: null, carType: (TrainCarType)car.type, stored: true);
+
         public virtual JObject ToJson()
         {
-            return new JObject(
+            var json = new JObject(
                 new JProperty("guid", guid),
                 new JProperty("length", (int)length),
                 new JProperty("position", latlon.ToJson()),
                 new JProperty("rotation", Math.Round(rotation, 2))
             );
+            if (stored) json.Add("stored", true);
+            return json;
         }
 
         public static JObject GetAllCarDataJson(bool withLocomotives)
@@ -79,11 +88,17 @@ namespace OpenDispatcher
         {
             return Updater.RunOnMainThread(() =>
             {
-                return TrainCarRegistry.Instance
+                var cars = TrainCarRegistry.Instance
                     .logicCarToTrainCar
                     .Values
                     .Where(car => ShouldReturnTrainCar(car, withLocomotives))
                     .ToDictionary(car => car.ID, car => From(car));
+                foreach (var car in StoredCars.Read())
+                {
+                    // While a car is being put away or brought back it can be in both places; the real one wins.
+                    if (!cars.ContainsKey(car.id)) cars.Add(car.id, From(car));
+                }
+                return cars;
             }).Result;
         }
 
