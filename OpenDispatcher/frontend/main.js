@@ -250,6 +250,7 @@ function jobElem(jobId, jobData) {
 		const startTrackCell = document.createElement('th');
 		startTrackCell.classList.add('interactive');
 		startTrackCell.textContent = replaceHyphens(task.startTrack);
+		startTrackCell.title = stationName(yardIdForTrack(task.startTrack));
 		startTrackCell.style.background = colorForYardId(yardIdForTrack(task.startTrack));
 		startTrackCell.addEventListener('click', () => scrollToTrack(task.startTrack));
 		row.appendChild(startTrackCell);
@@ -262,6 +263,7 @@ function jobElem(jobId, jobData) {
 		const destinationTrackCell = document.createElement('th');
 		destinationTrackCell.classList.add('interactive');
 		destinationTrackCell.textContent = replaceHyphens(task.destinationTrack);
+		destinationTrackCell.title = stationName(yardIdForTrack(task.destinationTrack));
 		destinationTrackCell.style.background = colorForYardId(yardIdForTrack(task.destinationTrack));
 		destinationTrackCell.addEventListener('click', () => scrollToTrack(task.destinationTrack));
 		row.appendChild(destinationTrackCell);
@@ -439,6 +441,67 @@ const tracksReady = fetch(new URL('/track', location))
 				createTrackLabels(trackId, coords)
 		});
 	});
+
+/////////////////////
+// stations
+
+const stations = new Map();
+// closer than this, the names would cover the tracks
+const stationNameMaxZoom = 17;
+
+function stationName(yardId) {
+	return stations.get(yardId)?.name ?? '';
+}
+
+function createStation({ id, name, position }) {
+	const label = document.createElement('div');
+	label.className = 'stationName';
+	label.id = `station-${id}`;
+	const code = document.createElement('b');
+	code.textContent = id;
+	code.style.background = colorForYardId(id) ?? 'lightgray';
+	label.append(code, name);
+	L.marker(position, {
+		icon: L.divIcon({ className: '', iconSize: [0, 0], html: label }),
+		interactive: false,
+		keyboard: false,
+		zIndexOffset: 2000,
+	}).addTo(map);
+	stations.set(id, { name, position, label });
+}
+
+// Some stations are close together, so a name that would cover another one moves below it.
+function arrangeStationNames() {
+	const show = document.getElementById('stationNameCheckbox').checked && map.getZoom() <= stationNameMaxZoom;
+	const placed = [];
+	stations.forEach(({ label }) => label.hidden = !show);
+	if (!show) return;
+	Array.from(stations.values())
+		.map(({ label, position }) => ({ label, point: map.project(position), width: label.offsetWidth, height: label.offsetHeight }))
+		.sort((a, b) => a.point.y - b.point.y)
+		.forEach(({ label, point, width, height }) => {
+			let y = point.y;
+			const blocker = () => placed.find(p => Math.abs(p.x - point.x) < (p.width + width) / 2 + 4 && Math.abs(p.y - y) < (p.height + height) / 2 + 2);
+			for (let hit = blocker(); hit; hit = blocker())
+				y = hit.y + (hit.height + height) / 2 + 3;
+			placed.push({ x: point.x, y, width, height });
+			label.style.left = `${-width / 2}px`;
+			label.style.top = `${y - point.y - height / 2}px`;
+		});
+}
+
+map.on('zoomend', arrangeStationNames);
+document.getElementById('stationNameCheckbox').addEventListener('change', arrangeStationNames);
+
+// The map works without the names, so a problem here only gets logged.
+fetch(new URL('/station', location))
+	.then(resp => resp.json())
+	.then(all => {
+		all.forEach(createStation);
+		arrangeStationNames();
+		updateJobList();
+	})
+	.catch(err => console.warn('Loading the station names failed:', err));
 
 /////////////////////
 // junctions
@@ -897,6 +960,18 @@ function updateLocoListSidebar() {
 function searchAll(query) {
 	const q = query.toLowerCase();
 	const results = [];
+
+	// Stations — search by name or short code
+	for (const [yardId, { name, position }] of stations) {
+		if (`${name} ${yardId}`.toLowerCase().includes(q))
+			results.push({
+				label: `[S] ${name} (${yardId})`,
+				go() {
+					stopFollowing();
+					map.setView(position, 16);
+				}
+			});
+	}
 
 	// Junctions — search by displayName
 	for (const [junctionId, name] of junctionDisplayNames) {

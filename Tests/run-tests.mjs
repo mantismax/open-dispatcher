@@ -54,7 +54,7 @@ try {
 
 	// ---- before hosting: nothing leaks
 	const stranger = new Person();
-	const secret = ['/track', '/junction', '/player', '/updates/abc', '/api/invite', '/car', '/car/g1', '/signals'];
+	const secret = ['/track', '/station', '/junction', '/player', '/updates/abc', '/api/invite', '/car', '/car/g1', '/signals'];
 	for (const path of secret) check(`closed: ${path} is refused`, (await stranger.ask(path)).status === 401);
 	for (const path of ['/junction/0/toggle', '/api/people/1/dispatcher', '/car/g1/control?throttle=1', '/api/leave', '/api/room/open', '/api/room/close'])
 		check(`closed: POST ${path} is refused`, (await stranger.post(path)).status === 401);
@@ -88,6 +88,7 @@ try {
 	check('used web icon key is dead', copied.cookie === '' && (await tell('icon')).ticket !== icon);
 	check('host sees the map page', (await host.ask('/')).text.includes('main.js'));
 	check('host gets tracks', Object.keys((await host.ask('/track')).json).length === 9);
+	check('host gets the stations', (await host.ask('/station')).json.some(s => s.id === 'SM' && s.name === 'Steel Mill' && s.position.length === 2));
 	check('no invite while closed', (await host.ask('/api/invite')).json.link === null);
 
 	// ---- opening the room
@@ -293,6 +294,20 @@ async function browserTests() {
 		const room = await tell('');
 		check('browser: driver map loads', await until(() => driver.run('document.querySelectorAll("#map svg[id^=J-]").length === 3 && !!document.getElementById("L-001")')));
 		await until(() => driver.run('myRole === "host"'));
+		const box = id => `(r => [r.left, r.top, r.right, r.bottom])(document.getElementById('station-${id}').getBoundingClientRect())`;
+		await driver.run('map.setView([0.071, 0.075], 13, { animate: false }); 0');
+		await sleep(700);
+		check('browser: station names are on the map', await until(() => driver.run('document.getElementById("station-SM")?.innerText.replace(/\\s+/g, " ") === "SM Steel Mill" && document.getElementById("station-SM").offsetWidth > 0')));
+		const [a, b] = [await driver.run(box('HB')), await driver.run(box('HMB'))];
+		check('browser: neighbors do not cover each other', a[3] <= b[1] || b[3] <= a[1] || a[2] <= b[0] || b[2] <= a[0], JSON.stringify([a, b]));
+		check('browser: station names cannot carry code', await driver.run('document.querySelectorAll("img[src=y]").length') === 0);
+		await driver.picture('8-station-names');
+		await driver.run('document.getElementById("stationNameCheckbox").click()');
+		check('browser: station names can be turned off', await driver.run('document.getElementById("station-SM").offsetWidth') === 0);
+		await driver.run('document.getElementById("stationNameCheckbox").click()');
+		check('browser: search finds a station', await driver.run('searchAll("steel")[0]?.label') === '[S] Steel Mill (SM)');
+		await driver.run('map.setView([0.071, 0.0715], 19, { animate: false }); 0');
+		check('browser: names step aside up close', await until(() => driver.run('document.getElementById("station-HB").offsetWidth === 0')));
 		await tell('far-cars some');
 		check('browser: far cars are on the map', await until(() => driver.run('!!document.getElementById("FAR001") && !!document.getElementById("FAR002") && !!document.getElementById("carList-FAR001")')));
 		check('browser: far cars have a dashed edge, others do not', await driver.run('!!document.querySelector("#FAR001 rect[stroke-dasharray]") && !document.querySelector("#BOX123 rect[stroke-dasharray]")'));

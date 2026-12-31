@@ -32,6 +32,21 @@ namespace OpenDispatcher
             return Task.FromResult(JsonConvert.SerializeObject(tracks));
         }
 
+        public static Task<string> GetStations()
+        {
+            var all = new JArray();
+            void Add(string id, string name, double y, double x) =>
+                all.Add(new JObject { { "id", id }, { "name", name }, { "position", new JArray(y, x) } });
+            Add("HB", "Harbor", 0.0710, 0.0712);
+            Add("HMB", "Harbor Military Base", 0.0711, 0.0713); // right next to the other one
+            Add("SM", "Steel Mill", 0.110, 0.040);
+            Add("CP", "Coal Power Plant", 0.040, 0.110);
+            Add("CME", "Coal Mine East", 0.105, 0.120);
+            Add("CMS", "Coal Mine South", 0.030, 0.045);
+            Add("ZZ", "<img src=y onerror=alert(1)>", 0.060, 0.020);
+            return Task.FromResult(JsonConvert.SerializeObject(all));
+        }
+
         private static JArray Line(double y1, double x1, double y2, double x2)
         {
             var points = new JArray();

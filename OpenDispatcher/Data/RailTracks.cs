@@ -108,6 +108,28 @@ namespace OpenDispatcher
 		}
 	}
 
+	public static class Stations
+	{
+		/// <summary>Every station's short code, name and place, as the game has them.</summary>
+		public static Task<string> GetStationJSON() => Updater.RunOnMainThread(() =>
+		{
+			if (!WorldStreamingInit.Instance || !WorldStreamingInit.IsLoaded)
+				throw new Exception("World not yet loaded");
+			var all = new JArray();
+			foreach (var station in StationController.allStations ?? new List<StationController>())
+			{
+				if (station == null || string.IsNullOrEmpty(station.stationInfo?.YardID)) continue;
+				var center = station.stationRange != null ? station.stationRange.stationCenterAnchor : null;
+				var position = (center != null ? center : station.transform).position - WorldMover.currentMove;
+				all.Add(new JObject(
+					new JProperty("id", station.stationInfo!.YardID),
+					new JProperty("name", station.stationInfo.Name ?? ""),
+					new JProperty("position", new World.Position(position).ToLatLon().ToJson())));
+			}
+			return JsonConvert.SerializeObject(all);
+		});
+	}
+
 	public static class Junctions
 	{
 		private static string junctionPointJSON = string.Empty;

@@ -186,6 +186,9 @@ namespace OpenDispatcher
                 case "track" when path.Length == 1:
                     SendJson(context, await GameBridge.GetTracks().ConfigureAwait(false));
                     return;
+                case "station" when path.Length == 1:
+                    SendJson(context, await GameBridge.GetStations().ConfigureAwait(false));
+                    return;
                 case "junction" when path.Length == 1:
                     SendJson(context, GameBridge.GetJunctions());
                     return;

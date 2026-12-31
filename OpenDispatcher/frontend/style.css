@@ -306,3 +306,22 @@ body[data-role="viewer"] #map svg[id^="J-"] {
 #waiting strong {
 	margin-right: 10px;
 }
+
+.stationName {
+	position: absolute;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 2px 8px 2px 2px;
+	border-radius: 5px;
+	background: rgba(20, 27, 33, 0.82);
+	color: white;
+	font: bold 13px Arial, sans-serif;
+	white-space: nowrap;
+	pointer-events: none;
+}
+.stationName b {
+	padding: 1px 5px;
+	border-radius: 4px;
+	color: black;
+}

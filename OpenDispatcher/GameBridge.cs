@@ -14,6 +14,7 @@ namespace OpenDispatcher
         public static void DebugLog(string message) => Main.DebugLog(message);
 
         public static Task<string> GetTracks() => RailTracks.GetTrackPointJSON();
+        public static Task<string> GetStations() => Stations.GetStationJSON();
         public static string GetJunctions() => Junctions.GetJunctionPointJSON();
         public static bool IsJunction(int id) => id >= 0 && id < RailTrackRegistry.Instance.OrderedJunctions.Length;
 

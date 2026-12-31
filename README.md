@@ -3,7 +3,7 @@
 A Derail Valley mod by mantismax. You drive, and a friend throws your switches from a web browser.
 Your friend doesn't need the game or any other program.
 
-**Test version 0.1.5.** Made for Derail Valley Build 99.
+**Test version 0.1.6.** Made for Derail Valley Build 99.
 
 ## Before you host: open the port once
 
